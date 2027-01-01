@@ -19,8 +19,10 @@ label{display:block;margin-top:18px}label b{display:block}sup{color:var(--soft);
 <main><p><button id="listen">Read to me</button> <select id="voice" aria-label="Choose a reading voice"></select></p><div id="text"></div>
 <h2>Your SOAP reflection</h2><div id="soap"></div>
 <button id="copy">Copy my reflection</button> <span id="msg" class="s" role="status"></span>
+<p class="s">Tap “Copy my reflection” to copy this day’s answers, then paste them into a notes app, text or email to keep or share them.</p>
 <p class="s">Your answers are saved only in this browser on this device.</p>
 <p><label><input type="checkbox" id="done"> I finished today’s reading</label></p>
+<p class="s" id="prog" role="status"></p>
 <nav><button id="prev">Previous day</button><button id="next">Next day</button></nav>
 <p class="s">Scripture: Berean Standard Bible (public domain).</p></main>
 <script>
@@ -54,7 +56,9 @@ let seen=new Date().toDateString();
 function start(){show(today())}
 document.addEventListener("visibilitychange",()=>{const d=new Date().toDateString();if(!document.hidden&&d!==seen){seen=d;start()}});
 $("pick").onchange=e=>go(+e.target.value);$("prev").onclick=()=>go(n-1);$("next").onclick=()=>go(n+1);
-$("done").onchange=e=>set("done-"+n,e.target.checked?"1":"");
+const prog=()=>{let c=0;for(let i=1;i<=D.length;i++)if(get("done-"+i)==="1")c++;const p=Math.floor(c*100/D.length);$("prog").textContent=c+" of "+D.length+" days finished ("+(c&&!p?"less than 1":p)+"% complete)"};
+$("done").onchange=e=>{set("done-"+n,e.target.checked?"1":"");prog()};
+prog();
 $("copy").onclick=()=>{const s=when(n)+", 2027: "+D[n-1].t+"\n\n"+Q.map((q,i)=>q[0]+": "+$("q"+i).value).join("\n\n");navigator.clipboard.writeText(s).then(()=>$("msg").textContent="Copied",()=>$("msg").textContent="Copy did not work. Select the text instead.")};
 start();
 </script></body></html>
