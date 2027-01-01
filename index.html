@@ -20,7 +20,8 @@ label{display:block;margin-top:18px}label b{display:block}sup{color:var(--soft);
 <h2>Your SOAP reflection</h2><div id="soap"></div>
 <button id="copy">Copy my reflection</button> <span id="msg" class="s" role="status"></span>
 <p class="s">Tap “Copy my reflection” to copy this day’s answers, then paste them into a notes app, text or email to keep or share them.</p>
-<p class="s">Your answers are saved only in this browser on this device.</p>
+<p class="s">Your answers are saved only in this browser on this device. To protect them, download a backup file often. Restoring a backup fills in what is missing and never replaces what is already here.</p>
+<p><button id="backup">Download backup</button> <label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"><span id="bmsg" class="s" role="status"></span></p>
 <p><label><input type="checkbox" id="done"> I finished today’s reading</label></p>
 <p class="s" id="prog" role="status"></p>
 <nav><button id="prev">Previous day</button><button id="next">Next day</button></nav>
@@ -59,6 +60,15 @@ $("pick").onchange=e=>go(+e.target.value);$("prev").onclick=()=>go(n-1);$("next"
 const prog=()=>{let c=0;for(let i=1;i<=D.length;i++)if(get("done-"+i)==="1")c++;const p=Math.floor(c*100/D.length);$("prog").textContent=c+" of "+D.length+" days finished ("+(c&&!p?"less than 1":p)+"% complete)"};
 $("done").onchange=e=>{set("done-"+n,e.target.checked?"1":"");prog()};
 prog();
-$("copy").onclick=()=>{const s=when(n)+", 2027: "+D[n-1].t+"\n\n"+Q.map((q,i)=>q[0]+": "+$("q"+i).value).join("\n\n");navigator.clipboard.writeText(s).then(()=>$("msg").textContent="Copied",()=>$("msg").textContent="Copy did not work. Select the text instead.")};
+const KEY=/^(soap-\d+-\d+|done-\d+)$/,say=t=>{$("bmsg").textContent=t};
+$("backup").onclick=async()=>{try{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEY.test(k)&&get(k))o[k]=get(k)}
+if(!Object.keys(o).length){say("Nothing to back up yet.");return}
+const filename="reading-plan-backup-"+new Date().toLocaleDateString("en-CA")+".json",data=JSON.stringify(o);
+if(window.claude){const d=await claude.use("downloads");if(!d){say("Downloads are not available here.");return}await d.save({filename,data})}
+else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=filename;a.click()}
+say("Backup created. Check that the file saved.")}catch(e){say("The backup was not saved.")}};
+$("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());let c=0;for(const [k,v] of Object.entries(o))if(KEY.test(k)&&typeof v==="string"&&!get(k)){localStorage.setItem(k,v);c++}
+Q.forEach((q,i)=>{$("q"+i).value=get("soap-"+n+"-"+i)});$("done").checked=get("done-"+n)==="1";prog();say(c+" saved items restored.")}catch(x){say("That file could not be restored.")}e.target.value=""};
+$("copy").onclick=()=>{const s=when(n)+", 2027: "+D[n-1].t+"\n\n"+Q.map((q,i)=>q[0]+": "+$("q"+i).value).join("\n\n");const ok=()=>{$("msg").textContent="Copied";$("manual")?.remove()};const fallback=()=>{$("manual")?.remove();const t=document.createElement("textarea");t.id="manual";t.readOnly=true;t.value=s;t.setAttribute("aria-label","Your reflection, ready to copy");$("msg").after(t);t.focus();t.select();t.setSelectionRange(0,s.length);let done=false;try{done=document.execCommand("copy")}catch(e){}if(done)ok();else $("msg").textContent="Press and hold in the box below, choose Select all, then Copy."};try{navigator.clipboard.writeText(s).then(ok,fallback)}catch(e){fallback()}};
 start();
 </script></body></html>
